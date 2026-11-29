@@ -33,12 +33,15 @@ You can skip this step. The app is then signed ad hoc, and macOS drops the permi
 
 macOS asks for **Input Monitoring** access, which the app needs to hear key presses in other apps.
 Open **System Settings → Privacy & Security → Input Monitoring** and enable **ClickSound**.
-The menu bar icon switches from ⚠ to ⌨ once access is granted, then start typing.
+The menu bar icon switches from ⚠ to a keycap once access is granted, then start typing.
 If it stays ⚠, choose **Quit** from its menu (or accept macOS's "Quit & Reopen") and open the app again.
 
 macOS hides keystrokes in password fields from all apps, so there are no clicks there.
 
 ## Menu
+
+Click the keycap icon in the menu bar. It's a monochrome outline of the app icon's keycap, and macOS tints it to match light and dark menu bars.
+It dims while the sound is off and turns into ⚠ when the app has no Input Monitoring access.
 
 - **Enabled**: turn the sound on or off
 - **Sound ▸**: pick a switch. A preview plays on selection
