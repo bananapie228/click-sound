@@ -11,7 +11,7 @@ mkdir -p "$APP/Contents/MacOS"
 cp .build/release/ClickSound "$APP/Contents/MacOS/"
 cp Info.plist "$APP/Contents/"
 mkdir -p "$APP/Contents/Resources"
-cp -R Sounds "$APP/Contents/Resources/"
+cp -R Sounds AppIcon.icns "$APP/Contents/Resources/"
 IDENTITY="ClickSound Local Signing"
 if security find-certificate -c "$IDENTITY" >/dev/null 2>&1; then
     # Stable identity: macOS keeps the Input Monitoring permission across rebuilds.
