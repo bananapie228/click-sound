@@ -19,9 +19,14 @@ Every key you press plays a real switch recording through the speakers.
 ```bash
 git clone https://github.com/bananapie228/click-sound.git
 cd click-sound
+./setup-signing.sh   # once: creates a local code signing certificate
 ./build.sh
 open ClickSound.app
 ```
+
+`setup-signing.sh` adds a self-signed certificate named "ClickSound Local Signing" to your login keychain. It is only used to sign this app.
+With a stable signature, macOS keeps the Accessibility permission when you rebuild. If macOS asks whether `codesign` may use the key, choose **Always Allow**.
+You can skip this step. The app is then signed ad hoc, and macOS drops the permission after every rebuild.
 
 ## First launch
 
@@ -61,7 +66,7 @@ To check that every pack loads:
 
 ## Known issues
 
-- The build is signed ad hoc, so macOS treats every rebuild as a new app and silently drops the Accessibility permission (the icon shows ⚠). To fix it, remove ClickSound from the Accessibility list with **−** and add it again, or run `tccutil reset Accessibility local.clicksound` and relaunch.
+- Without `setup-signing.sh`, every rebuild silently drops the Accessibility permission and the icon shows ⚠. Run `setup-signing.sh` once to avoid that. For a build that already lost it, run `tccutil reset Accessibility local.clicksound`, relaunch, and grant access again.
 
 ## Credits
 

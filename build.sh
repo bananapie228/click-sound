@@ -12,7 +12,13 @@ cp .build/release/ClickSound "$APP/Contents/MacOS/"
 cp Info.plist "$APP/Contents/"
 mkdir -p "$APP/Contents/Resources"
 cp -R Sounds "$APP/Contents/Resources/"
-# Ad-hoc signature: macOS needs a signed bundle to remember the Accessibility permission.
-codesign --force --sign - "$APP"
+IDENTITY="ClickSound Local Signing"
+if security find-certificate -c "$IDENTITY" >/dev/null 2>&1; then
+    # Stable identity: macOS keeps the Accessibility permission across rebuilds.
+    codesign --force --sign "$IDENTITY" "$APP"
+else
+    # Ad-hoc fallback: every rebuild loses the Accessibility permission. Run ./setup-signing.sh once to fix.
+    codesign --force --sign - "$APP"
+fi
 
 echo "Built: $(pwd)/$APP"
