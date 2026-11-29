@@ -18,6 +18,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let menu = NSMenu()
     private var listening = false
 
+    /// The app icon's keycap as a monochrome template image, so macOS tints it for light and dark menu bars.
+    private static let keycapIcon: NSImage = {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+            NSColor.black.set()
+            let body = NSBezierPath(roundedRect: NSRect(x: 1.75, y: 2.25, width: 14.5, height: 13.5), xRadius: 3.5, yRadius: 3.5)
+            body.lineWidth = 1.5
+            body.stroke()
+            // Top face sits higher than center, like the keycap in the app icon.
+            let face = NSBezierPath(roundedRect: NSRect(x: 4.25, y: 6.25, width: 9.5, height: 7), xRadius: 2, yRadius: 2)
+            face.lineWidth = 1.25
+            face.stroke()
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "ClickSound"
+        return image
+    }()
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         defaults.register(defaults: ["enabled": true, "volume": 0.5, "releaseSound": true])
         statusItem.menu = menu
@@ -47,8 +65,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         player.volume = volume
         statusItem.button?.appearsDisabled = !enabled
         // Warning icon while macOS hasn't granted access, so a silent app is visibly not working.
-        statusItem.button?.image = NSImage(systemSymbolName: listening ? "keyboard" : "exclamationmark.triangle",
-                                           accessibilityDescription: "ClickSound")
+        statusItem.button?.image = listening ? Self.keycapIcon
+            : NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "ClickSound")
 
         menu.removeAllItems()
         if !listening { add("⚠︎ Grant Input Monitoring Access…", #selector(openAccessSettings)) }
