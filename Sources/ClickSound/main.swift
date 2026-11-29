@@ -16,25 +16,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let defaults = UserDefaults.standard
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let menu = NSMenu()
-    private var monitor: Any?
+    private var listening = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         defaults.register(defaults: ["enabled": true, "volume": 0.5, "releaseSound": true])
         statusItem.menu = menu
         refresh()
 
-        if KeyMonitor.hasAccess(prompt: true) { return startMonitor() }
-        // Start as soon as the user grants access, no restart needed.
+        if KeyMonitor.hasAccess(prompt: true), startListening() { return }
+        // Start as soon as the user grants access.
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] timer in
-            guard KeyMonitor.hasAccess(prompt: false) else { return }
+            guard let self, KeyMonitor.hasAccess(prompt: false), self.startListening() else { return }
             timer.invalidate()
-            self?.startMonitor()
         }
     }
 
-    private func startMonitor() {
-        monitor = KeyMonitor.start { [weak self] code, down in self?.key(code, down: down) }
+    private func startListening() -> Bool {
+        listening = KeyMonitor.start { [weak self] code, down in self?.key(code, down: down) }
         refresh()
+        return listening
     }
 
     private func key(_ code: UInt16, down: Bool) {
@@ -47,11 +47,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         player.volume = volume
         statusItem.button?.appearsDisabled = !enabled
         // Warning icon while macOS hasn't granted access, so a silent app is visibly not working.
-        statusItem.button?.image = NSImage(systemSymbolName: monitor == nil ? "exclamationmark.triangle" : "keyboard",
+        statusItem.button?.image = NSImage(systemSymbolName: listening ? "keyboard" : "exclamationmark.triangle",
                                            accessibilityDescription: "ClickSound")
 
         menu.removeAllItems()
-        if monitor == nil { add("⚠︎ Grant Accessibility Access…", #selector(openAccessSettings)) }
+        if !listening { add("⚠︎ Grant Input Monitoring Access…", #selector(openAccessSettings)) }
         add("Enabled", #selector(toggleEnabled), on: enabled)
         menu.addItem(.separator())
         let sounds = NSMenu()
@@ -103,7 +103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openAccessSettings() {
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")!)
     }
 }
 

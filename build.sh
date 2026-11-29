@@ -14,11 +14,11 @@ mkdir -p "$APP/Contents/Resources"
 cp -R Sounds "$APP/Contents/Resources/"
 IDENTITY="ClickSound Local Signing"
 if security find-certificate -c "$IDENTITY" >/dev/null 2>&1; then
-    # Stable identity: macOS keeps the Accessibility permission across rebuilds.
-    codesign --force --sign "$IDENTITY" "$APP"
+    # Stable identity: macOS keeps the Input Monitoring permission across rebuilds.
+    codesign --force --entitlements ClickSound.entitlements --sign "$IDENTITY" "$APP"
 else
-    # Ad-hoc fallback: every rebuild loses the Accessibility permission. Run ./setup-signing.sh once to fix.
-    codesign --force --sign - "$APP"
+    # Ad-hoc fallback: every rebuild loses the Input Monitoring permission. Run ./setup-signing.sh once to fix.
+    codesign --force --entitlements ClickSound.entitlements --sign - "$APP"
 fi
 
 echo "Built: $(pwd)/$APP"

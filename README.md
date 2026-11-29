@@ -7,7 +7,7 @@ Every key you press plays a real switch recording through the speakers.
 - Separate press and release sounds, with dedicated recordings for Space, Enter and Backspace
 - Low latency (native AVAudioEngine); a held key clicks once, like a real one
 - Lives in the menu bar only, no Dock icon
-- Listens to key events only to play a sound. Nothing is recorded or blocked
+- Privacy first: listen-only key access, App Sandbox with no network. See [Privacy & Security](#privacy--security)
 
 ## Requirements
 
@@ -25,15 +25,16 @@ open ClickSound.app
 ```
 
 `setup-signing.sh` adds a self-signed certificate named "ClickSound Local Signing" to your login keychain. It is only used to sign this app.
-With a stable signature, macOS keeps the Accessibility permission when you rebuild. If macOS asks whether `codesign` may use the key, choose **Always Allow**.
+With a stable signature, macOS keeps the Input Monitoring permission when you rebuild.
+Each build asks for your login keychain password: click **Allow**, not **Always Allow**. See [why](#privacy--security).
 You can skip this step. The app is then signed ad hoc, and macOS drops the permission after every rebuild.
 
 ## First launch
 
-macOS asks for **Accessibility** access, which the app needs to see key presses in other apps.
-Open **System Settings → Privacy & Security → Accessibility** and enable **ClickSound**.
+macOS asks for **Input Monitoring** access, which the app needs to hear key presses in other apps.
+Open **System Settings → Privacy & Security → Input Monitoring** and enable **ClickSound**.
 The menu bar icon switches from ⚠ to ⌨ once access is granted, then start typing.
-If it stays ⚠, choose **Quit** from its menu and open the app again.
+If it stays ⚠, choose **Quit** from its menu (or accept macOS's "Quit & Reopen") and open the app again.
 
 macOS hides keystrokes in password fields from all apps, so there are no clicks there.
 
@@ -66,7 +67,21 @@ To check that every pack loads:
 
 ## Known issues
 
-- Without `setup-signing.sh`, every rebuild silently drops the Accessibility permission and the icon shows ⚠. Run `setup-signing.sh` once to avoid that. For a build that already lost it, run `tccutil reset Accessibility local.clicksound`, relaunch, and grant access again.
+- Without `setup-signing.sh`, every rebuild silently drops the Input Monitoring permission and the icon shows ⚠. Run `setup-signing.sh` once to avoid that. For a build that already lost it, run `tccutil reset ListenEvent local.clicksound`, relaunch, and grant access again.
+
+## Privacy & Security
+
+An app that can hear your keyboard deserves suspicion, so here is exactly what ClickSound can and can't do.
+
+- **Listen-only access.** Keys arrive through a listen-only event tap, which needs only the **Input Monitoring** permission. It can't block, change or type keys, and it can't control other apps. Accessibility access is not needed.
+- **Only the key code is used.** The app reads which key was pressed (to choose Space/Enter/Backspace sounds) and whether it went down or up. It never reads the typed characters, never logs keys and never writes them anywhere.
+- **No network, enforced by macOS.** The app runs in the App Sandbox with no entitlements besides the sandbox itself (`ClickSound.entitlements`). macOS blocks every network connection and all access to your files, so even a bug couldn't send keystrokes anywhere.
+- **Password fields are invisible to it.** macOS turns on Secure Input in password fields and stops delivering those keystrokes to every app.
+- **Small, auditable code.** About 250 lines of Swift in `Sources/`, plus the audio files in `Sounds/`. Read it before you build.
+- **Signing key.** macOS ties the permission to the app's signing certificate. Anyone who can use your "ClickSound Local Signing" key could sign another program as ClickSound and inherit its Input Monitoring access. That is why the key asks for your keychain password every time. Keep clicking **Allow**, not **Always Allow**. To remove it, delete "ClickSound Local Signing" in Keychain Access.
+- **No prebuilt binaries.** Build from source. An unsigned `.app` downloaded from someone else can't be verified and would need you to bypass Gatekeeper.
+
+Found a security problem? Please open an issue.
 
 ## Credits
 

@@ -1,6 +1,8 @@
 #!/bin/bash
 # One-time setup: creates a self-signed code signing certificate in the login keychain.
-# build.sh signs with it, so macOS keeps ClickSound's Accessibility permission across rebuilds.
+# build.sh signs with it, so macOS keeps ClickSound's Input Monitoring permission across rebuilds.
+# The key has no "always allow" entry: every signing asks for your login keychain password,
+# so other programs can't quietly sign themselves as ClickSound.
 set -euo pipefail
 NAME="ClickSound Local Signing"
 
@@ -18,6 +20,6 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=$NAME" \
     -keyout "$TMP/key.pem" -out "$TMP/cert.pem" 2>/dev/null
 PASS=$(openssl rand -hex 16)  # throwaway password, only for the import below
 openssl pkcs12 -export -inkey "$TMP/key.pem" -in "$TMP/cert.pem" -out "$TMP/id.p12" -passout "pass:$PASS"
-security import "$TMP/id.p12" -k "$HOME/Library/Keychains/login.keychain-db" -P "$PASS" -T /usr/bin/codesign
+security import "$TMP/id.p12" -k "$HOME/Library/Keychains/login.keychain-db" -P "$PASS"
 
-echo "Created: $NAME. Rebuild with ./build.sh and grant Accessibility access one last time."
+echo "Created: $NAME. Rebuild with ./build.sh. When macOS asks for the keychain password, click Allow (not Always Allow)."
