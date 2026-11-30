@@ -61,15 +61,16 @@ macOS hides keystrokes in password fields from all apps, so there are no clicks 
 Click the keycap icon in the menu bar. It's a monochrome outline of the app icon's keycap, and macOS tints it to match light and dark menu bars.
 It dims while the sound is off and turns into ⚠ when the app has no Input Monitoring access.
 
-- **Enabled**: turn the sound on or off
+- **Enabled** (**⌥⌘K** from anywhere): turn the sound on or off
+- **Mute in _app_**: silence clicks in the app you were just using, for example a game or a video call app
+- **Muted Apps ▸**: apps you've muted. Choose one to unmute it
+- **Mute While Microphone Is in Use** (on by default): no clicks while any app records from a microphone, so people on a call don't hear them. ClickSound only checks whether the microphone is busy and never opens it. Needs macOS 14.2 or later
 - **Sound ▸**: pick a switch. A preview plays on selection
-- **Quiet / Medium / Loud**: volume
+- **Volume**: slider. A preview plays when you release it
 - **Key Release Sound**: also play a click when a key goes up
+- **Open at Login**: start ClickSound when you log in
+- **Check for Updates…**: opens the releases page in your browser. The app itself never goes online
 - **Quit**
-
-## Start at login
-
-Add `ClickSound.app` in **System Settings → General → Login Items → Open at Login**.
 
 ## Custom sounds
 

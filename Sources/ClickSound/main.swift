@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 
 // `ClickSound --check`: self-check that every bundled pack loads.
 if CommandLine.arguments.dropFirst().first == "--check" {
@@ -8,15 +9,17 @@ if CommandLine.arguments.dropFirst().first == "--check" {
         precondition(pack.id == id && pack.sound(.generic, down: true) != nil && pack.sound(.generic, down: false) != nil,
                      "\(id): missing recordings")
     }
+    print("microphone in use:", Microphone.isInUse())
     exit(0)
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let player = ClickPlayer(pack: .named(UserDefaults.standard.string(forKey: "profile")))
     private let defaults = UserDefaults.standard
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let menu = NSMenu()
     private var listening = false
+    private var hotkeyRegistered = false
 
     /// The app icon's keycap as a monochrome template image, so macOS tints it for light and dark menu bars.
     private static let keycapIcon: NSImage = {
@@ -37,8 +40,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        defaults.register(defaults: ["enabled": true, "volume": 0.5, "releaseSound": true])
+        defaults.register(defaults: ["enabled": true, "volume": 0.5, "releaseSound": true, "muteWhileMicInUse": true])
+        menu.delegate = self
         statusItem.menu = menu
+        hotkeyRegistered = Hotkey.register { [weak self] in self?.toggleEnabled() }
         refresh()
 
         if KeyMonitor.hasAccess(prompt: true), startListening() { return }
@@ -57,8 +62,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func key(_ code: UInt16, down: Bool) {
         guard defaults.bool(forKey: "enabled"), down || defaults.bool(forKey: "releaseSound") else { return }
+        if let app = NSWorkspace.shared.frontmostApplication?.bundleIdentifier, mutedApps.contains(app) { return }
+        if defaults.bool(forKey: "muteWhileMicInUse"), Microphone.isInUseCached() { return }
         player.play(SoundKey(keyCode: code), down: down)
     }
+
+    private var mutedApps: [String] {
+        get { defaults.stringArray(forKey: "mutedApps") ?? [] }
+        set { defaults.set(newValue, forKey: "mutedApps") }
+    }
+
+    private func appName(_ bundleID: String) -> String {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return bundleID }
+        return FileManager.default.displayName(atPath: url.path)
+    }
+
+    // Rebuild on every open, so "Mute in <app>" names the app you were just using.
+    func menuNeedsUpdate(_ menu: NSMenu) { refresh() }
 
     private func refresh() {
         let enabled = defaults.bool(forKey: "enabled"), volume = defaults.float(forKey: "volume")
@@ -70,21 +90,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         menu.removeAllItems()
         if !listening { add("⚠︎ Grant Input Monitoring Access…", #selector(openAccessSettings)) }
-        add("Enabled", #selector(toggleEnabled), on: enabled)
+        let enabledItem = add("Enabled", #selector(toggleEnabled), on: enabled)
+        if hotkeyRegistered {
+            enabledItem.keyEquivalent = "k"
+            enabledItem.keyEquivalentModifierMask = [.option, .command]
+        }
+
+        if let app = NSWorkspace.shared.frontmostApplication?.bundleIdentifier, app != Bundle.main.bundleIdentifier {
+            add("Mute in \(appName(app))", #selector(toggleMutedApp(_:)), on: mutedApps.contains(app)).representedObject = app
+        }
+        if !mutedApps.isEmpty {
+            let muted = NSMenu()
+            for app in mutedApps {
+                add(appName(app), #selector(toggleMutedApp(_:)), on: true, to: muted).representedObject = app
+            }
+            menu.addItem(withTitle: "Muted Apps", action: nil, keyEquivalent: "").submenu = muted
+        }
+        add("Mute While Microphone Is in Use", #selector(toggleMicMute), on: defaults.bool(forKey: "muteWhileMicInUse"))
         menu.addItem(.separator())
+
         let sounds = NSMenu()
         for (id, title) in SoundPack.all {
             add(title, #selector(setProfile(_:)), on: id == player.pack.id, to: sounds).representedObject = id
         }
         let current = SoundPack.all.first { $0.id == player.pack.id }!.title
         menu.addItem(withTitle: "Sound: \(current)", action: nil, keyEquivalent: "").submenu = sounds
-        menu.addItem(.separator())
-        for (title, level) in [("Quiet", 0.25), ("Medium", 0.5), ("Loud", 1.0)] as [(String, Float)] {
-            add(title, #selector(setVolume(_:)), on: volume == level).representedObject = level
-        }
-        menu.addItem(.separator())
+        menu.addItem(withTitle: "Volume", action: nil, keyEquivalent: "").isEnabled = false
+        let slider = NSSlider(value: Double(volume), minValue: 0, maxValue: 1, target: self, action: #selector(setVolume(_:)))
+        slider.isContinuous = true  // save while dragging: a release outside the menu must not lose the last value
+        slider.setAccessibilityLabel("Volume")
+        // Stretch with the menu; the left edge lines up with the item titles.
+        let row = NSView(frame: NSRect(x: 0, y: 0, width: 240, height: 28))
+        row.autoresizingMask = [.width]
+        slider.frame = NSRect(x: 26, y: 2, width: 240 - 26 - 14, height: 24)
+        slider.autoresizingMask = [.width]
+        row.addSubview(slider)
+        let sliderItem = NSMenuItem()
+        sliderItem.view = row
+        menu.addItem(sliderItem)
         add("Key Release Sound", #selector(toggleRelease), on: defaults.bool(forKey: "releaseSound"))
         menu.addItem(.separator())
+
+        add("Open at Login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
+        add("Check for Updates…", #selector(checkForUpdates))
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        menu.addItem(withTitle: "ClickSound \(version)", action: nil, keyEquivalent: "").isEnabled = false
         add("Quit", #selector(NSApplication.terminate(_:)), target: NSApp).keyEquivalent = "q"
     }
 
@@ -100,6 +150,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func toggleEnabled() {
         defaults.set(!defaults.bool(forKey: "enabled"), forKey: "enabled")
         refresh()
+        if defaults.bool(forKey: "enabled") { player.play(.generic, down: true) }  // audible "on"
+    }
+
+    @objc private func toggleMutedApp(_ sender: NSMenuItem) {
+        let app = sender.representedObject as! String
+        mutedApps = mutedApps.contains(app) ? mutedApps.filter { $0 != app } : mutedApps + [app]
+        refresh()
+    }
+
+    @objc private func toggleMicMute() {
+        defaults.set(!defaults.bool(forKey: "muteWhileMicInUse"), forKey: "muteWhileMicInUse")
+        refresh()
     }
 
     @objc private func toggleRelease() {
@@ -107,10 +169,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         refresh()
     }
 
-    @objc private func setVolume(_ sender: NSMenuItem) {
-        defaults.set(sender.representedObject as! Float, forKey: "volume")
-        refresh()
-        player.play(.generic, down: true)  // preview the new level
+    @objc private func setVolume(_ sender: NSSlider) {
+        let volume = sender.floatValue < 0.03 ? 0 : sender.floatValue  // the far left end is true silence
+        defaults.set(volume, forKey: "volume")
+        player.volume = volume
+        if NSApp.currentEvent?.type == .leftMouseUp { player.play(.generic, down: true) }  // preview once, on release
     }
 
     @objc private func setProfile(_ sender: NSMenuItem) {
@@ -118,6 +181,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         player.pack = .named(sender.representedObject as? String)
         refresh()
         player.play(.generic, down: true)  // preview the new sound
+    }
+
+    @objc private func toggleLogin() {
+        let service = SMAppService.mainApp
+        do {
+            if service.status == .enabled { try service.unregister() } else { try service.register() }
+        } catch {
+            NSLog("ClickSound: login item change failed: \(error)")
+            SMAppService.openSystemSettingsLoginItems()  // let the user approve or fix it there
+        }
+        refresh()
+    }
+
+    @objc private func checkForUpdates() {
+        NSWorkspace.shared.open(URL(string: "https://github.com/bananapie228/click-sound/releases/latest")!)
     }
 
     @objc private func openAccessSettings() {
