@@ -74,20 +74,22 @@ open ClickSound.app
 `setup-signing.sh` creates a local certificate, so macOS keeps the Input Monitoring permission across rebuilds.
 Each build asks for your keychain password: click **Allow**, not **Always Allow** ([why](#privacy--security)).
 
-## Custom sounds
+### Adding a switch sound
 
-Add a folder `Sounds/<name>/` with `press/` and `release/` subfolders. Use these files:
+The app has no setting for custom sounds: new switches are added in the source code and ship with the next build.
 
-- `GENERIC_R0.mp3` … `GENERIC_R4.mp3` in `press/`, and `GENERIC.mp3` in `release/`
-- optionally `SPACE.mp3`, `ENTER.mp3` and `BACKSPACE.mp3` in both folders
-- mono, 44.1 kHz
+1. Add a folder `Sounds/<name>/` with `press/` and `release/` subfolders:
+   - `GENERIC_R0.mp3` … `GENERIC_R4.mp3` in `press/`, and `GENERIC.mp3` in `release/`
+   - optionally `SPACE.mp3`, `ENTER.mp3` and `BACKSPACE.mp3` in both folders
+   - mono, 44.1 kHz
+2. Add a line to `SoundPack.all` in `Sources/ClickSound/SoundPack.swift`.
+3. Rebuild and check that every pack loads:
 
-Then add a line to `SoundPack.all` in `Sources/ClickSound/SoundPack.swift` and rebuild.
-To check that every pack loads:
+   ```bash
+   ./build.sh && ClickSound.app/Contents/MacOS/ClickSound --check
+   ```
 
-```bash
-./build.sh && ClickSound.app/Contents/MacOS/ClickSound --check
-```
+To contribute a sound, open a pull request. Only send recordings you made yourself or that are licensed for redistribution (for example CC0), and say where they come from.
 
 ## Known issues
 
