@@ -15,7 +15,7 @@ Requires macOS 13 or later, on Apple Silicon or Intel.
 
 1. Download `ClickSound.zip` from the [latest release](https://github.com/bananapie228/click-sound/releases/latest) and unzip it.
 2. Move **ClickSound** to your **Applications** folder.
-3. Open it. macOS warns that it can't verify the developer, because ClickSound is free and isn't notarized by Apple (that costs $99/year).
+3. Open it. macOS warns that it can't verify the developer, because ClickSound is free and isn't notarized by Apple.
    Click **Done**, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to ClickSound.
    You only need to do this once.
 4. Grant **Input Monitoring** access (see [First launch](#first-launch)).
