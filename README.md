@@ -5,7 +5,7 @@ Every key you press plays a real switch recording through the speakers.
 
 https://github.com/user-attachments/assets/f5ab4b0a-95d8-401e-92f2-8024797f2e93
 
-<sub>Turn the sound on. The demo is rendered by <code>scripts/make-demo.swift</code> from the same recordings the app plays.</sub>
+<sub>Turn the sound on</sub>
 
 - 13 real switch recordings: soft (Topre, NK Cream, Alpaca), linear, tactile and clicky
 - Separate press and release sounds, with dedicated recordings for Space, Enter and Backspace
