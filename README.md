@@ -34,23 +34,6 @@ codesign -d -r- /Applications/ClickSound.app
 The output should end with `certificate leaf = H"e5e6104e6da8f5fa7f8c2544db98bcf87a4e2f6f"`.
 If it doesn't, the app wasn't built by this project: delete it.
 
-## Build from source
-
-Requires macOS 13 or later and a Swift toolchain: Xcode or just the Command Line Tools (`xcode-select --install`).
-
-```bash
-git clone https://github.com/bananapie228/click-sound.git
-cd click-sound
-./setup-signing.sh   # once: creates a local code signing certificate
-./build.sh
-open ClickSound.app
-```
-
-`setup-signing.sh` adds a self-signed certificate named "ClickSound Local Signing" to your login keychain. It is only used to sign this app.
-With a stable signature, macOS keeps the Input Monitoring permission when you rebuild.
-Each build asks for your login keychain password: click **Allow**, not **Always Allow**. See [why](#privacy--security).
-You can skip this step. The app is then signed ad hoc, and macOS drops the permission after every rebuild.
-
 ## First launch
 
 macOS asks for **Input Monitoring** access, which the app needs to hear key presses in other apps.
@@ -75,6 +58,21 @@ It dims while the sound is off and turns into ⚠ when the app has no Input Moni
 - **Open at Login**: start ClickSound when you log in
 - **Check for Updates…**: opens the releases page in your browser. The app itself never goes online
 - **Quit**
+
+## Build from source
+
+Requires macOS 13 or later and a Swift toolchain: Xcode or just the Command Line Tools (`xcode-select --install`).
+
+```bash
+git clone https://github.com/bananapie228/click-sound.git
+cd click-sound
+./setup-signing.sh   # once: creates a local code signing certificate
+./build.sh
+open ClickSound.app
+```
+
+`setup-signing.sh` creates a local certificate, so macOS keeps the Input Monitoring permission across rebuilds.
+Each build asks for your keychain password: click **Allow**, not **Always Allow** ([why](#privacy--security)).
 
 ## Custom sounds
 
