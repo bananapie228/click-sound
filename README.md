@@ -9,12 +9,30 @@ Every key you press plays a real switch recording through the speakers.
 - Lives in the menu bar only, no Dock icon
 - Privacy first: listen-only key access, App Sandbox with no network. See [Privacy & Security](#privacy--security)
 
-## Requirements
+## Download
 
-- macOS 13 or later
-- Swift toolchain: Xcode or just the Command Line Tools (`xcode-select --install`)
+Requires macOS 13 or later, on Apple Silicon or Intel.
 
-## Build and run
+1. Download `ClickSound.zip` from the [latest release](https://github.com/bananapie228/click-sound/releases/latest) and unzip it.
+2. Move **ClickSound** to your **Applications** folder.
+3. Open it. macOS warns that it can't verify the developer, because ClickSound is free and isn't notarized by Apple (that costs $99/year).
+   Click **Done**, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to ClickSound.
+   You only need to do this once.
+4. Grant **Input Monitoring** access (see [First launch](#first-launch)).
+
+Releases are signed with the project's self-signed certificate, so macOS keeps the Input Monitoring permission when you update.
+To check that your copy is the official build, run:
+
+```bash
+codesign -d -r- /Applications/ClickSound.app
+```
+
+The output should end with `certificate leaf = H"e5e6104e6da8f5fa7f8c2544db98bcf87a4e2f6f"`.
+If it doesn't, the app wasn't built by this project: delete it.
+
+## Build from source
+
+Requires macOS 13 or later and a Swift toolchain: Xcode or just the Command Line Tools (`xcode-select --install`).
 
 ```bash
 git clone https://github.com/bananapie228/click-sound.git
@@ -82,7 +100,7 @@ An app that can hear your keyboard deserves suspicion, so here is exactly what C
 - **Password fields are invisible to it.** macOS turns on Secure Input in password fields and stops delivering those keystrokes to every app.
 - **Small, auditable code.** About 250 lines of Swift in `Sources/`, plus the audio files in `Sounds/`. Read it before you build.
 - **Signing key.** macOS ties the permission to the app's signing certificate. Anyone who can use your "ClickSound Local Signing" key could sign another program as ClickSound and inherit its Input Monitoring access. That is why the key asks for your keychain password every time. Keep clicking **Allow**, not **Always Allow**. To remove it, delete "ClickSound Local Signing" in Keychain Access.
-- **No prebuilt binaries.** Build from source. An unsigned `.app` downloaded from someone else can't be verified and would need you to bypass Gatekeeper.
+- **Not notarized by Apple.** Release builds are signed with the project's self-signed certificate, not an Apple Developer ID, so macOS asks you to approve the first launch. Download only from this repository's Releases page and check the certificate as shown in [Download](#download), or build from source yourself.
 
 Found a security problem? Please open an issue.
 
