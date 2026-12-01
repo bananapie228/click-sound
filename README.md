@@ -103,7 +103,7 @@ An app that can hear your keyboard deserves suspicion, so here is exactly what C
 - **Only the key code is used.** The app reads which key was pressed (to choose Space/Enter/Backspace sounds) and whether it went down or up. It never reads the typed characters, never logs keys and never writes them anywhere.
 - **No network, enforced by macOS.** The app runs in the App Sandbox with no entitlements besides the sandbox itself (`ClickSound.entitlements`). macOS blocks every network connection and all access to your files, so even a bug couldn't send keystrokes anywhere.
 - **Password fields are invisible to it.** macOS turns on Secure Input in password fields and stops delivering those keystrokes to every app.
-- **Small, auditable code.** About 250 lines of Swift in `Sources/`, plus the audio files in `Sounds/`. Read it before you build.
+- **Small, auditable code.** A few hundred lines of Swift in `Sources/`, plus the audio files in `Sounds/`. Read it before you build.
 - **Signing key.** macOS ties the permission to the app's signing certificate. Anyone who can use your "ClickSound Local Signing" key could sign another program as ClickSound and inherit its Input Monitoring access. That is why the key asks for your keychain password every time. Keep clicking **Allow**, not **Always Allow**. To remove it, delete "ClickSound Local Signing" in Keychain Access.
 - **Not notarized by Apple.** Release builds are signed with the project's self-signed certificate, not an Apple Developer ID, so macOS asks you to approve the first launch. Download only from this repository's Releases page and check the certificate as shown in [Download](#download), or build from source yourself.
 
