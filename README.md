@@ -107,7 +107,7 @@ An app that can hear your keyboard deserves suspicion, so here is exactly what C
 - **Signing key.** macOS ties the permission to the app's signing certificate. Anyone who can use your "ClickSound Local Signing" key could sign another program as ClickSound and inherit its Input Monitoring access. That is why the key asks for your keychain password every time. Keep clicking **Allow**, not **Always Allow**. To remove it, delete "ClickSound Local Signing" in Keychain Access.
 - **Not notarized by Apple.** Release builds are signed with the project's self-signed certificate, not an Apple Developer ID, so macOS asks you to approve the first launch. Download only from this repository's Releases page and check the certificate as shown in [Download](#download), or build from source yourself.
 
-Found a security problem? Please open an issue.
+Found a security problem? Please [report it privately](https://github.com/bananapie228/click-sound/security/advisories/new), not in a public issue. See [SECURITY.md](SECURITY.md).
 
 ## Credits
 
