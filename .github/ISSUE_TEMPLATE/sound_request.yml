@@ -1,0 +1,22 @@
+name: Sound request
+description: Suggest a keyboard switch to add
+labels: [sound]
+body:
+  - type: input
+    id: switch
+    attributes:
+      label: Switch
+      placeholder: "Gateron Oil King"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What does it sound like, and why add it?
+  - type: textarea
+    id: recording
+    attributes:
+      label: Recording
+      description: >
+        A link to a recording, if you know one, and its license. Only recordings made by you or licensed
+        for redistribution (for example CC0 or MIT) can ship with ClickSound.

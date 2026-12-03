@@ -1,0 +1,34 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # No signing certificate here, so build.sh falls back to an ad-hoc signature.
+      - name: Build universal app
+        run: ./build.sh
+
+      - name: Check architectures and signature
+        run: |
+          archs=$(lipo -archs ClickSound.app/Contents/MacOS/ClickSound)
+          echo "$archs" | grep -qw arm64 && echo "$archs" | grep -qw x86_64
+          codesign --verify --strict --verbose ClickSound.app
+
+      - name: Load every sound pack
+        run: ClickSound.app/Contents/MacOS/ClickSound --check
